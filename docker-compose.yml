@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  # Сервис нашего микросервиса на Java
+  app:
+    build: . # Собираем образ из Dockerfile в текущей директории
+    ports:
+      - "8080:8080" # Пробрасываем порт 8080 из контейнера на хост
+    environment:
+      # Переменные окружения для подключения к БД (переопределяют application.properties)
+      SPRING_DATASOURCE_URL: jdbc:postgresql://book-db:5432/bookdb
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: password
+    depends_on:
+      - book-db # Указываем зависимость, чтобы БД запускалась первой
+    networks:
+      - book-network
+
+  # Сервис базы данных PostgreSQL
+  book-db:
+    image: postgres:15-alpine # Используем легковесный образ PostgreSQL
+    environment:
+      POSTGRES_DB: bookdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    volumes:
+      # Сохраняем данные БД в named volume, чтобы они не терялись при перезапуске контейнера
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - book-network
+
+# Объявляем volumes и networks
+volumes:
+  postgres-data:
+
+networks:
+  book-network:
+    driver: bridge
